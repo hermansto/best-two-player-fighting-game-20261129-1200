@@ -1,35 +1,30 @@
-// moves.js — one job: move definitions, reach and hit resolution.
-// A move only lands when the gap between fighters is inside its reach.
-function moveDef(kind) {
-  return EMBER_CONFIG.moves[kind];
+// Ember Clash — move lookups. One job: answer questions about the move table.
+import { MOVE_TABLE } from './config.js';
+
+export function moveByName(name) {
+  return MOVE_TABLE[name] || null;
 }
 
-function moveTotalFrames(kind) {
-  var m = moveDef(kind);
-  return m.startupFrames + m.activeFrames + m.recoveryFrames;
+export function moveReach(name) {
+  const move = moveByName(name);
+  return move ? move.range : 0;
 }
 
-// Gap = distance between the fighters' facing edges, in pixels.
-function gapBetween(a, b) {
-  return Math.abs(a.x - b.x) - EMBER_CONFIG.fighterWidth;
+export function moveDamage(name) {
+  const move = moveByName(name);
+  return move ? move.damage : 0;
 }
 
-function moveCanHit(attacker, defender, kind) {
-  var m = moveDef(kind);
-  var gap = gapBetween(attacker, defender);
-  if (gap > m.reach) return false;
-  if (gap < -10) return false; // overlapping bodies cannot be hit cleanly
-  return true;
+export function moveTotalFrames(name) {
+  const move = moveByName(name);
+  return move ? move.total : 0;
 }
 
-function moveDamage(kind, defenderBlocking) {
-  var m = moveDef(kind);
-  if (defenderBlocking) return 1; // chip damage through a block
-  return m.damage;
+export function moveRecoveryFrames(name) {
+  const move = moveByName(name);
+  return move ? move.recovery : 0;
 }
 
-function describeMove(kind) {
-  var m = moveDef(kind);
-  return m.name + " — reach " + m.reach + "px, " + m.damage + " dmg, " +
-    m.startupFrames + "f startup / " + m.recoveryFrames + "f recovery";
+export function moveNames() {
+  return Object.keys(MOVE_TABLE);
 }

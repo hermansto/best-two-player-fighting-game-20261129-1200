@@ -1,53 +1,77 @@
-// shots.js — one job: deterministic staging for screenshots (?shot=menu|fight|clash|ko).
-// Each shot puts the game in a fixed, readable state — no randomness, no input needed.
-function applyShotMode(state, shot) {
-  var match = state.match, p1 = state.p1, p2 = state.p2;
-  if (!shot || shot === "menu") {
-    match.phase = "menu";
-    return;
-  }
-  if (shot === "fight") {
-    startMatch(match);
-    match.phase = "fight"; match.phaseFrame = 10; match.banner = "";
-    resetRoundFighters(p1, p2);
-    p1.x = 540; p2.x = 680;
-    p1.hp = 78; p2.hp = 64;
-    p1.state = "attack"; p1.moveKind = "kick"; p1.stateFrame = 9;
-    p2.state = "hurt"; p2.stateFrame = 2; p2.hurtFlash = 8;
-    match.timerFrames = 42 * 60;
-    EmberRender.addHitSpark(640, 480, "#ffd23f", true);
-    EmberRender.addFloatText(640, 400, "9", "#ffd23f");
-    return;
-  }
-  if (shot === "clash") {
-    startMatch(match);
-    match.phase = "fight"; match.phaseFrame = 10; match.banner = "";
-    resetRoundFighters(p1, p2);
-    p1.x = 480; p2.x = 660;
-    p1.hp = 85; p2.hp = 91;
-    p1.state = "attack"; p1.moveKind = "special"; p1.stateFrame = 18;
-    p2.state = "block"; p2.blocking = true; p2.stateFrame = 3;
-    match.timerFrames = 51 * 60;
-    EmberRender.addHitSpark(640, 470, "#2fd8c8", true);
-    EmberRender.addFloatText(640, 400, "BLOCKED 1", "#b8fff2");
-    return;
-  }
-  if (shot === "ko") {
-    startMatch(match);
-    match.phase = "roundEnd"; match.phaseFrame = 40; match.banner = "K.O.";
-    match.wins = [1, 0]; match.round = 1; match.roundWinnerIndex = 0;
-    resetRoundFighters(p1, p2);
-    p1.x = 520; p2.x = 760;
-    p1.hp = 41; p2.hp = 0;
-    p2.state = "ko"; p2.koDown = true;
-    p1.state = "idle";
-    match.timerFrames = 23 * 60;
-    EmberRender.addHitSpark(700, 500, "#ffd23f", true);
-    return;
-  }
+// Ember Clash — screenshot presets. One job: pose the game deterministically for ?shot=.
+import { beginMatch } from './state.js';
+import { addFloatText, spawnSpark } from './combat.js';
+
+function poseFighters(g, p1x, p2x, p1hp, p2hp, timer) {
+  g.p1.x = p1x;
+  g.p2.x = p2x;
+  g.p1.y = 452;
+  g.p2.y = 452;
+  g.p1.facing = 1;
+  g.p2.facing = -1;
+  g.p1.hp = p1hp;
+  g.p2.hp = p2hp;
+  g.timer = timer;
+  g.p1.state = 'idle';
+  g.p2.state = 'idle';
+  g.p1.attack = null;
+  g.p2.attack = null;
+  g.p1.onGround = true;
+  g.p2.onGround = true;
 }
 
-function shotFromUrl() {
-  var q = new URLSearchParams(window.location.search);
-  return q.get("shot");
+export function applyShot(g, name) {
+  if (name === 'menu') {
+    g.phase = 'menu';
+    g.phaseFrames = 0;
+    poseFighters(g, 300, 660, 100, 100, 60);
+    g.frozen = true;
+    return true;
+  }
+  if (name === 'fight') {
+    beginMatch(g);
+    g.phase = 'fight';
+    g.phaseFrames = 0;
+    poseFighters(g, 390, 536, 100, 88, 58);
+    g.p1.attack = 'kick';
+    g.p1.attackFrame = 9;
+    g.p1.state = 'attack';
+    // Clean connected kick: no block, so the "-9" float tells the true story.
+    g.p2.state = 'idle';
+    g.p2.blockHeld = false;
+    spawnSpark(g, 500, 357, 'kick');
+    addFloatText(g, g.p2, '-9');
+    g.frozen = true;
+    return true;
+  }
+  if (name === 'clash') {
+    beginMatch(g);
+    g.phase = 'fight';
+    g.phaseFrames = 0;
+    poseFighters(g, 330, 545, 100, 99, 41);
+    g.p1.attack = 'special';
+    g.p1.attackFrame = 15;
+    g.p1.state = 'attack';
+    g.p2.state = 'block';
+    g.p2.blockHeld = true;
+    g.fx.wave = { x: 452, dir: 1, life: 26 };
+    spawnSpark(g, 512, 357, 'block');
+    addFloatText(g, g.p2, 'BLOCKED 1');
+    g.frozen = true;
+    return true;
+  }
+  if (name === 'ko') {
+    beginMatch(g);
+    g.phase = 'roundEnd';
+    g.phaseFrames = 40;
+    g.roundEndKind = 'ko';
+    g.roundWinner = 'p1';
+    g.wins.p1 = 1;
+    g.wins.p2 = 0;
+    poseFighters(g, 420, 560, 100, 0, 23);
+    g.p2.state = 'ko';
+    g.frozen = true;
+    return true;
+  }
+  return false;
 }

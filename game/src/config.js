@@ -1,31 +1,97 @@
-// config.js — one job: every tunable number for Ember Clash.
-// Ranges are in canvas pixels at 1280x720. A fighter body is ~56 wide.
-var EMBER_CONFIG = {
-  canvasWidth: 1280,
-  canvasHeight: 720,
-  groundY: 592,
-  roundTimeSeconds: 60,
-  roundsToWinMatch: 2,
-  walkSpeed: 3.4,
-  jumpVelocity: -13.5,
-  gravity: 0.75,
-  fighterWidth: 56,
-  fighterHeight: 148,
-  minX: 70,
-  maxX: 1210,
-  // Move table. Reach = hitbox distance from the attacker's chest.
-  // Jab is short and fast, kick is mid, special is long and slow to recover.
-  moves: {
-    jab:     { name: "Jab Api",    reach: 52,  damage: 5,  startupFrames: 4,  activeFrames: 4,  recoveryFrames: 8,  meterGain: 6,  knockback: 4,  hitstopFrames: 4 },
-    kick:    { name: "Tendangan Bayu", reach: 82,  damage: 9,  startupFrames: 8,  activeFrames: 5,  recoveryFrames: 16, meterGain: 9,  knockback: 9,  hitstopFrames: 6 },
-    special: { name: "Gelombang Senja", reach: 158, damage: 14, startupFrames: 16, activeFrames: 8,  recoveryFrames: 32, meterGain: 0,  knockback: 16, hitstopFrames: 8 }
+// Ember Clash — shared constants. One job: every number the game agrees on.
+export const CANVAS_WIDTH = 960;
+export const CANVAS_HEIGHT = 540;
+export const GROUND_Y = 452;
+export const BODY_WIDTH = 64;
+export const FIGHTER_HEIGHT = 148;
+export const WALK_SPEED = 3.2;
+export const JUMP_VELOCITY = -13;
+export const GRAVITY = 0.7;
+export const TIMER_SECONDS = 60;
+export const ROUNDS_TO_WIN = 2;
+export const MAX_HP = 100;
+export const ARENA_LEFT = 70;
+export const ARENA_RIGHT = 890;
+export const GAME_TITLE = 'Ember Clash';
+export const STAGE_NAME = 'Arena Senja';
+
+// Move table: reach is the gap (px) between the two bodies at which the
+// move still connects. Recovery is the total frame count of the move.
+export const MOVE_TABLE = {
+  jab: {
+    name: 'jab',
+    label: 'Jab',
+    range: 52,
+    damage: 5,
+    startup: 4,
+    active: 3,
+    recovery: 9,
+    total: 16,
+    hitstop: 4,
+    knockback: 8,
   },
-  fighters: [
-    { id: "rangga", name: "RANGGA API", short: "RANGGA", color: "#ff7a2f", dark: "#c23a12", accent: "#ffd23f", height: 156, style: "flame" },
-    { id: "laras",  name: "LARAS BAYU", short: "LARAS",  color: "#2fd8c8", dark: "#0e7d74", accent: "#b8fff2", height: 138, style: "wind" }
-  ],
-  controls: {
-    p1: { left: "KeyA", right: "KeyD", jump: "KeyW", block: "KeyS", jab: "KeyF", kick: "KeyG", special: "KeyH" },
-    p2: { left: "ArrowLeft", right: "ArrowRight", jump: "ArrowUp", block: "ArrowDown", jab: "Comma", kick: "Period", special: "Slash" }
-  }
+  kick: {
+    name: 'kick',
+    label: 'Kick',
+    range: 82,
+    damage: 9,
+    startup: 8,
+    active: 4,
+    recovery: 17,
+    total: 29,
+    hitstop: 6,
+    knockback: 18,
+  },
+  special: {
+    name: 'special',
+    label: 'Gelombang Senja',
+    range: 158,
+    damage: 14,
+    startup: 14,
+    active: 6,
+    recovery: 36,
+    total: 56,
+    hitstop: 9,
+    knockback: 34,
+  },
+};
+
+export const CONTROLS_P1 = {
+  left: 'KeyA',
+  right: 'KeyD',
+  jump: 'KeyW',
+  block: 'KeyS',
+  jab: 'KeyF',
+  kick: 'KeyG',
+  special: 'KeyH',
+};
+
+export const CONTROLS_P2 = {
+  left: 'ArrowLeft',
+  right: 'ArrowRight',
+  jump: 'ArrowUp',
+  block: 'ArrowDown',
+  jab: 'Numpad1',
+  kick: 'Numpad2',
+  special: 'Numpad3',
+  jabAlt: 'Digit1',
+  kickAlt: 'Digit2',
+  specialAlt: 'Digit3',
+};
+
+export const PALETTE = {
+  skyTop: '#2b1b4d',
+  skyMid: '#7a2e4d',
+  skyLow: '#e2703a',
+  sun: '#ffb347',
+  floor: '#3a2430',
+  floorLine: '#5a3547',
+  rangga: '#ff7a1a',
+  ranggaDark: '#b34700',
+  ranggaLight: '#ffd23e',
+  laras: '#17c3a5',
+  larasDark: '#0a6e5e',
+  larasLight: '#b8fff2',
+  hudBack: 'rgba(10, 6, 20, 0.72)',
+  white: '#fff6e8',
 };
