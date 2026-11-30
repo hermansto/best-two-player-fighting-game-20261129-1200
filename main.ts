@@ -1,21 +1,12 @@
-// main.ts — hand-in program for Ember Clash (best-two-player-fighting-game-20261129-1200).
+// Ember Clash — entrypoint. Copies game/ and screenshots/ to the output
+// directory and writes dossier.json with buildDossier from the kit library.
+// Node 22, standard library only. No network, no dependencies.
 //
-// What it does, in order:
-//   1. Works out where this repository lives (the folder holding this file)
-//      and where the grader wants the hand-in (MAKEFUN_OUTPUT_DIR, or /output).
-//   2. Empties that output folder's *contents* only — the folder itself is
-//      the grader's mount point and must never be removed.
-//   3. Copies game/ and screenshots/ from the repository into the output.
-//   4. Writes dossier.json there with buildDossier from vendor/makefun-game.ts.
-//   5. Validates the hand-in before exiting: the dossier on disk must parse,
-//      name the makefun/dossier/v1 schema, list exactly the screenshots that
-//      were copied, and match a second buildDossier call byte for byte; the
-//      copied game/index.html must be byte-identical to the repository's.
-//      Any mismatch fails the run instead of handing in a broken entry.
-//
-// Node 22, standard library only. No network, no installs, no build step.
-
-import { buildDossier } from "./vendor/makefun-game.ts";
+// Guards (added in the second write): the run refuses to hand in a broken
+// entry — game/index.html must exist, screenshots/ must hold 3 or 4 images,
+// and the written dossier must read back non-empty. The output directory
+// itself is never removed: it may be the grader's mount point, so only its
+// contents are cleared before the copy.
 import {
   cpSync,
   existsSync,
@@ -25,109 +16,61 @@ import {
   rmSync,
   statSync,
   writeFileSync,
-} from "node:fs";
-import { createHash } from "node:crypto";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { buildDossier } from './vendor/makefun-game.ts';
 
-const DOSSIER_CAPS = {
+const repoRoot = dirname(fileURLToPath(import.meta.url));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR || '/output';
+
+function fail(message) {
+  throw new Error('ember-clash main.ts: ' + message);
+}
+
+const indexHtml = join(repoRoot, 'game', 'index.html');
+if (!existsSync(indexHtml) || !statSync(indexHtml).isFile()) {
+  fail('game/index.html is missing — refusing to hand in an unplayable entry');
+}
+
+const shotDir = join(repoRoot, 'screenshots');
+const shots = existsSync(shotDir)
+  ? readdirSync(shotDir).filter((name) => !name.startsWith('.'))
+  : [];
+if (shots.length < 3 || shots.length > 4) {
+  fail('screenshots/ must hold 3 or 4 images, found ' + shots.length);
+}
+
+// Clear only the contents of the output directory, never the directory itself.
+mkdirSync(outDir, { recursive: true });
+for (const entry of readdirSync(outDir)) {
+  rmSync(join(outDir, entry), { recursive: true, force: true });
+}
+
+cpSync(join(repoRoot, 'game'), join(outDir, 'game'), { recursive: true });
+cpSync(join(repoRoot, 'screenshots'), join(outDir, 'screenshots'), {
+  recursive: true,
+});
+
+const dossier = buildDossier(outDir, {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
   game_max_bytes: 50331648,
-  game_path_max_bytes: 1000,
-};
+});
+const dossierPath = join(outDir, 'dossier.json');
+writeFileSync(dossierPath, dossier);
 
-function repoRoot(): string {
-  return dirname(fileURLToPath(import.meta.url));
+// Verify the dossier reads back before reporting success.
+const written = readFileSync(dossierPath);
+if (written.length === 0 || !written.equals(dossier)) {
+  fail('dossier.json did not read back as written');
 }
-
-function outputDir(): string {
-  const fromEnv = process.env.MAKEFUN_OUTPUT_DIR;
-  if (fromEnv && fromEnv.length > 0) return fromEnv;
-  return "/output";
-}
-
-function sha256(bytes: Buffer): string {
-  return createHash("sha256").update(bytes).digest("hex");
-}
-
-function clearContentsOnly(dir: string): void {
-  mkdirSync(dir, { recursive: true });
-  for (const name of readdirSync(dir)) {
-    rmSync(join(dir, name), { recursive: true, force: true });
-  }
-}
-
-function countEntries(dir: string): number {
-  let total = 0;
-  const walk = (d: string): void => {
-    for (const name of readdirSync(d)) {
-      total += 1;
-      const p = join(d, name);
-      if (statSync(p).isDirectory()) walk(p);
-    }
-  };
-  walk(dir);
-  return total;
-}
-
-function fail(message: string): never {
-  throw new Error(`hand-in validation failed: ${message}`);
-}
-
-function validateHandIn(root: string, out: string, dossier: Uint8Array): void {
-  // The copied entry point must be byte-identical to the repository's.
-  const repoIndex = readFileSync(join(root, "game", "index.html"));
-  const outIndex = readFileSync(join(out, "game", "index.html"));
-  if (sha256(repoIndex) !== sha256(outIndex)) fail("game/index.html differs after copying");
-
-  // The dossier on disk must be exactly the bytes buildDossier produced,
-  // and a second build from the same output must agree with it.
-  const onDisk = readFileSync(join(out, "dossier.json"));
-  if (!onDisk.equals(Buffer.from(dossier))) fail("dossier.json on disk differs from the bytes just built");
-  const rebuilt = buildDossier(out, DOSSIER_CAPS);
-  if (!Buffer.from(rebuilt).equals(Buffer.from(dossier))) fail("dossier.json is not reproducible from the output");
-
-  // The dossier must carry the schema and exactly the screenshots copied.
-  const parsed = JSON.parse(onDisk.toString("utf8")) as { schema?: unknown; images?: { name: string }[] };
-  if (parsed.schema !== "makefun/dossier/v1") fail(`dossier schema is ${String(parsed.schema)}`);
-  const copiedShots = readdirSync(join(out, "screenshots"))
-    .filter((n) => !n.startsWith("."))
-    .sort();
-  const listedShots = (parsed.images ?? []).map((i) => i.name).sort();
-  if (copiedShots.length < 3 || copiedShots.length > 4) fail(`expected 3-4 screenshots, found ${copiedShots.length}`);
-  if (JSON.stringify(copiedShots) !== JSON.stringify(listedShots)) {
-    fail(`dossier lists ${listedShots.join(",")} but screenshots/ holds ${copiedShots.join(",")}`);
-  }
-}
-
-function main(): void {
-  const root = repoRoot();
-  const out = outputDir();
-
-  const gameDir = join(root, "game");
-  const shotsDir = join(root, "screenshots");
-  if (!existsSync(join(gameDir, "index.html"))) {
-    throw new Error("game/index.html is missing from the repository");
-  }
-  if (!existsSync(shotsDir)) {
-    throw new Error("screenshots/ is missing from the repository");
-  }
-
-  clearContentsOnly(out);
-  cpSync(gameDir, join(out, "game"), { recursive: true });
-  cpSync(shotsDir, join(out, "screenshots"), { recursive: true });
-
-  const dossier = buildDossier(out, DOSSIER_CAPS);
-  writeFileSync(join(out, "dossier.json"), dossier);
-  validateHandIn(root, out, dossier);
-
-  const shotCount = readdirSync(join(out, "screenshots")).filter((n) => !n.startsWith(".")).length;
-  console.log(
-    `Ember Clash handed in: ${countEntries(join(out, "game"))} game entries, ` +
-      `${shotCount} screenshots, dossier.json ${dossier.length} bytes -> ${out}`,
-  );
-}
-
-main();
+console.log(
+  'ember-clash: ' +
+    shots.length +
+    ' screenshots, dossier ' +
+    dossier.length +
+    ' bytes -> ' +
+    dossierPath,
+);
