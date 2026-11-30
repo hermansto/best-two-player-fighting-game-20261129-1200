@@ -1,27 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ember Clash — Two-Player Fighting</title>
+<title>Ember Clash — Duel Dua Pemain di Arena Senja</title>
 <style>
-  html,body{margin:0;padding:0;background:#160d1e;height:100%;overflow:hidden}
-  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#3a1c2e 0%,#160d1e 70%)}
-  canvas{width:min(100vw,177.78vh);height:min(100vh,56.25vw);display:block;background:#1a0f22;box-shadow:0 0 60px rgba(0,0,0,.6)}
-  #selftest{position:fixed;left:8px;bottom:8px;color:#fff;font:12px monospace;background:rgba(0,0,0,.7);padding:6px 8px;white-space:pre;display:none}
+  body { margin: 0; background: #1a0f2e; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; font-family: Verdana, sans-serif; }
+  canvas { display: block; width: 960px; height: 540px; background: #2b1b4d; }
+  #selftest-output { color: #fff6e8; white-space: pre-wrap; max-width: 960px; font-size: 14px; }
+  #selftest-output:empty { display: none; }
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="game" width="1280" height="720"></canvas></div>
-<div id="selftest"></div>
-<script src="src/config.js"></script>
-<script src="src/audio.js"></script>
-<script src="src/input.js"></script>
-<script src="src/moves.js"></script>
-<script src="src/fighters.js"></script>
-<script src="src/rounds.js"></script>
-<script src="src/render.js"></script>
-<script src="src/shots.js"></script>
-<script src="src/main.js"></script>
+<canvas id="game" width="960" height="540"></canvas>
+<pre id="selftest-output"></pre>
+<script type="module" src="./src/main.js"></script>
 </body>
 </html>
